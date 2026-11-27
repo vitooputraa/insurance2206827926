@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: insurance2206827926
+  datasource:
+    url: jdbc:postgresql://localhost:5432/insurance2206827926
+    username: postgres
+    password: Nowyouseeme2_
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        jdbc:
+          lob:
+            non_contextual_creation: true
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+server:
+  port: 8080

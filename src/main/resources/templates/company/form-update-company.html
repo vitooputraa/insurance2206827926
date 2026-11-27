@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Company - Apap Medika</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-white">
+    <div th:replace="~{fragments/navbar :: navbar('company')}"></div>
+
+    <div class="container py-4" style="max-width: 720px;">
+        <h3 class="text-center fw-bold mb-4">Update Company</h3>
+
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+        <div class="card shadow-sm border rounded-3 p-4">
+            <form th:action="@{/company/update}" th:object="${companyDTO}" method="post">
+                <input type="hidden" th:field="*{id}">
+
+                <h6 class="fw-bold mb-3">Company Data</h6>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Name</label>
+                        <input type="text" th:field="*{name}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Email</label>
+                        <input type="email" th:field="*{email}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Contact</label>
+                        <input type="text" th:field="*{contact}" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Address</label>
+                        <input type="text" th:field="*{address}" class="form-control" required>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold mb-2">Coverage Data</h6>
+                <div th:if="${hasPolicy}" class="alert alert-warning py-2 small">
+                    Data coverage tidak dapat diubah karena sudah terdapat Policy yang berkaitan dengan perusahaan ini.
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted">Coverage - Coverage Amount</span>
+                    <button th:if="${!hasPolicy}" type="button" id="addCoverageBtn"
+                        class="btn btn-primary btn-sm fw-medium">
+                        Add Coverage
+                    </button>
+                </div>
+
+                <div id="coverageRowsContainer" class="d-flex flex-column gap-2 mb-3">
+                    <div class="d-flex align-items-center gap-2 coverage-row" th:each="selectedId : *{listCoverageId}">
+                        <input th:if="${hasPolicy}" type="hidden" name="listCoverageId" th:value="${selectedId}">
+                        <select th:name="${hasPolicy ? '' : 'listCoverageId'}" th:disabled="${hasPolicy}"
+                            class="form-select coverage-select" required>
+                            <option th:each="cov : ${allCoverages}" th:value="${cov.id}"
+                                th:data-amount="${cov.coverageAmount}" th:selected="${cov.id == selectedId}"
+                                th:text="${cov.name + ' - ' + @formatHelper.formatRupiah(cov.coverageAmount)}">
+                            </option>
+                        </select>
+                        <button th:if="${!hasPolicy}" type="button" class="btn btn-danger btn-sm remove-coverage-btn"
+                            title="Remove">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="fw-semibold mb-4">
+                    Total Coverage: <span id="totalCoverageText">Rp0,00</span>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <a th:href="@{/company/{id}(id=*{id})}" class="btn btn-danger px-4 fw-medium">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4 fw-medium">Submit</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <template id="coverageRowTemplate">
+        <div class="d-flex align-items-center gap-2 coverage-row">
+            <select name="listCoverageId" class="form-select coverage-select" required>
+                <option th:each="cov : ${allCoverages}" th:value="${cov.id}" th:data-amount="${cov.coverageAmount}"
+                    th:text="${cov.name + ' - ' + @formatHelper.formatRupiah(cov.coverageAmount)}">
+                </option>
+            </select>
+            <button type="button" class="btn btn-danger btn-sm remove-coverage-btn" title="Remove">
+                <i class="bi bi-trash"></i>
+            </button>
+        </div>
+    </template>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        function formatRupiahJS(amount) {
+            return 'Rp' + Number(amount).toLocaleString('id-ID', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function recalculateTotalCoverage() {
+            const seenIds = new Set();
+            let total = 0;
+            document.querySelectorAll('.coverage-select').forEach(select => {
+                const val = select.value;
+                const selectedOption = select.options[select.selectedIndex];
+                if (val && !seenIds.has(val) && selectedOption) {
+                    seenIds.add(val);
+                    total += Number(selectedOption.getAttribute('data-amount') || 0);
+                }
+            });
+            document.getElementById('totalCoverageText').textContent = formatRupiahJS(total);
+        }
+
+        const addBtn = document.getElementById('addCoverageBtn');
+        if (addBtn) {
+            addBtn.addEventListener('click', function () {
+                const template = document.getElementById('coverageRowTemplate');
+                const clone = template.content.cloneNode(true);
+                document.getElementById('coverageRowsContainer').appendChild(clone);
+                recalculateTotalCoverage();
+            });
+        }
+
+        document.getElementById('coverageRowsContainer').addEventListener('click', function (e) {
+            const btn = e.target.closest('.remove-coverage-btn');
+            if (btn) {
+                const rows = document.querySelectorAll('.coverage-row');
+                if (rows.length > 1) {
+                    btn.closest('.coverage-row').remove();
+                    recalculateTotalCoverage();
+                } else {
+                    alert('Minimal terdapat 1 Coverage yang di-cover perusahaan.');
+                }
+            }
+        });
+
+        document.getElementById('coverageRowsContainer').addEventListener('change', function (e) {
+            if (e.target.classList.contains('coverage-select')) {
+                recalculateTotalCoverage();
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', recalculateTotalCoverage);
+    </script>
+</body>
+
+</html>
